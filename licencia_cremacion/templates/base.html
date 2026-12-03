@@ -1,0 +1,39 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Solicitud en línea del certificado de licencia de cremación de restos.">
+  <title>{% block title %}Licencia de cremación{% endblock %} · Secretaría de Salud</title>
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{% url 'home' %}" aria-label="Secretaría de Salud, inicio">
+        <img class="brand-mark" src="{% static 'dadis-1.png' %}" alt="Logo de la Secretaría de Salud" width="40" height="40">
+        <span><strong>MVP Tramites</strong><small>Trámites digitales</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="{% url 'consulta' %}">Consulta DADIS</a>
+        <a href="{% url 'arriendo:consulta' %}">Consulta Arriendo</a>
+        {% if request.user.is_authenticated and request.user.is_staff %}
+          <a href="{% url 'funcionario_dashboard' %}">Panel DADIS</a>
+          <a href="{% url 'arriendo:funcionario_dashboard' %}">Panel Arriendo</a>
+          <form action="{% url 'funcionario_logout' %}" method="post">{% csrf_token %}<button class="link-button" type="submit">Cerrar sesión</button></form>
+        {% else %}
+          <a class="staff-link" href="{% url 'funcionario_login' %}">Soy funcionario <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  {% if messages %}<div class="messages" role="status" aria-live="polite">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  <main id="contenido">{% block content %}{% endblock %}</main>
+  <footer class="site-footer"><span>Alcaldía de Cartagena · Secretaría de Salud</span><span>Este trámite es gratuito</span></footer>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

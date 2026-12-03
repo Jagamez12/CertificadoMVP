@@ -1,0 +1,91 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}Consultar arriendo{% endblock %}
+{% block content %}
+<div class="consulta-page wrap">
+  <div class="consulta-heading">
+    <span class="step-kicker">SEGUIMIENTO EN LÍNEA · ARRIENDO DE ELEMENTOS SEPULCRALES</span>
+    <h1>Consulta tu solicitud de arriendo</h1>
+    <p>Revisa el estado paso a paso, observaciones de documentos, enlace de pago y descarga tu certificado.</p>
+  </div>
+  <div class="consulta-layout">
+    <section class="form-card compact-card">
+      <form method="post" class="step-form" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="error-summary">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="field"><label for="{{ form.radicado.id_for_label }}">{{ form.radicado.label }}</label>{{ form.radicado }}{{ form.radicado.errors }}</div>
+        <div class="field"><label for="{{ form.documento.id_for_label }}">{{ form.documento.label }}</label>{{ form.documento }}{{ form.documento.errors }}</div>
+        <button class="button primary full" type="submit">Buscar solicitud</button>
+      </form>
+    </section>
+
+    {% if solicitud %}
+    <section class="tracking-card">
+      <div class="tracking-top">
+        <div><small>NÚMERO DE RADICADO</small><h2>{{ solicitud.radicado }}</h2></div>
+        <span class="status {{ solicitud.estado|estado_clase }}">{{ solicitud.get_estado_display }}</span>
+      </div>
+
+      <dl class="summary-grid">
+        <div><dt>Solicitante</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div>
+        <div><dt>Fallecido</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div>
+        <div><dt>Fecha de radicación</dt><dd>{{ solicitud.radicada_en|date:'d/m/Y H:i' }}</dd></div>
+        <div><dt>Elemento asignado</dt><dd>{% if solicitud.elemento_asignado_completo %}{{ solicitud.get_tipo_elemento_display }} · {{ solicitud.get_cementerio_display }} (Sector {{ solicitud.sector }}, N.° {{ solicitud.numero_elemento }}){% else %}Pendiente de asignación{% endif %}</dd></div>
+      </dl>
+
+      {% if solicitud.motivo_rechazo and solicitud.estado == 'RECHAZADA' %}
+        <div class="notice warning"><div><strong>Solicitud rechazada</strong><p>{{ solicitud.motivo_rechazo }}</p></div></div>
+      {% endif %}
+
+      <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--line);">
+        <h3 style="margin-bottom:14px;">Detalle del paso a paso</h3>
+        <div class="history-panel" style="padding:0;border:0;">
+          <ol>
+            {% for paso_seg in pasos_seguimiento %}
+            <li>
+              <i style="{% if paso_seg.estado == 'done' %}background:var(--teal);{% elif paso_seg.estado == 'error' %}background:var(--red);{% elif paso_seg.estado == 'pending' %}background:#cbd5e1;{% endif %}"></i>
+              <div>
+                <strong>{{ paso_seg.titulo }}</strong>
+                <p>{{ paso_seg.detalle }}</p>
+              </div>
+            </li>
+            {% endfor %}
+          </ol>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line);">
+        <h3 style="margin-bottom:10px;">Estado de documentos</h3>
+        <ul class="document-checklist">
+          {% for soporte in solicitud.soportes.all %}
+          <li style="flex-wrap:wrap;">
+            <span><strong>{{ soporte.get_tipo_display }}</strong></span>
+            <small><span class="status {{ soporte.estado|estado_clase }}">{{ soporte.get_estado_display }}</span></small>
+            {% if soporte.estado == 'RECHAZADO' and soporte.observacion %}
+              <div style="flex-basis:100%;font-size:.75rem;color:var(--red);margin-top:4px;">Motivo de rechazo: {{ soporte.observacion }}</div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {% if solicitud.estado == 'PENDIENTE_PAGO' %}
+        <div class="certificate-ready" style="background:var(--amber-bg);margin-top:22px;">
+          <div>
+            <strong>Enlace de pago habilitado</strong>
+            <span>Valor del arriendo (MVP): ${{ solicitud.valor_pago }} COP</span>
+          </div>
+          <a class="button primary" href="{% url 'arriendo:pago_simulado' solicitud.uuid %}">Ir a pagar ahora →</a>
+        </div>
+      {% elif solicitud.estado == 'PAGADA' %}
+        <div class="certificate-ready" style="margin-top:22px;">
+          <div>
+            <strong>Pago confirmado · Certificado de arriendo listo</strong>
+            <span>{{ solicitud.numero_certificado_pago }} · Ref: {{ solicitud.referencia_pago }}</span>
+          </div>
+          <a class="button primary" href="{% url 'arriendo:certificado_ciudadano' solicitud.uuid %}">Descargar certificado (PDF)</a>
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

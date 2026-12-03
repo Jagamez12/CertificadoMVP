@@ -1,0 +1,230 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}{{ paso_info.titulo }}{% endblock %}
+{% block content %}
+<div class="procedure-head wrap">
+  <div class="procedure-label">TRÁMITE EN LÍNEA · DADIS</div>
+  <h1>Solicitud de licencias funerarias y de cementerios</h1>
+  <p>Diligencia tu solicitud de forma segura. Puedes solicitar una o varias licencias relacionadas en un mismo trámite. Los campos marcados con * son obligatorios.</p>
+</div>
+<div class="wizard wrap">
+  <aside class="progress-sidebar" aria-label="Progreso del formulario">
+    <div class="mobile-progress"><span>Paso {{ paso }} de {{ total_pasos }}</span><strong>{{ paso_info.titulo }}</strong><div class="progress-track"><i style="width:{{ progreso }}%"></i></div></div>
+    <ol class="step-list">
+      {% for item in pasos %}
+      <li class="step-item {% if item.numero == paso %}active{% elif item.numero < paso or solicitud and item.numero < solicitud.paso_maximo %}done{% endif %}">
+        {% if solicitud and item.numero <= solicitud.paso_maximo and item.numero != paso %}<a href="{% url 'tramite_paso' item.numero %}">{% else %}<div class="step-static">{% endif %}
+          <span class="step-number">{% if item.numero < paso or solicitud and item.numero < solicitud.paso_maximo and item.numero != paso %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7"/></svg>{% else %}{{ item.numero }}{% endif %}</span>
+          <span><strong>{{ item.titulo }}</strong><small>{{ item.corto }}</small></span>
+        {% if solicitud and item.numero <= solicitud.paso_maximo and item.numero != paso %}</a>{% else %}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="sidebar-help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 11v6 M12 7h.01"/></svg><p>Tu avance se guarda en cada paso. No cierres esta ventana hasta enviar la solicitud.</p></div>
+  </aside>
+
+  <section class="form-card" aria-labelledby="step-title">
+    <div class="form-card-head"><span class="step-kicker">PASO {{ paso }} DE {{ total_pasos }}</span><h2 id="step-title">{{ paso_info.titulo }}</h2></div>
+
+    {% if paso == 1 %}
+      <p class="lead">Gestiona en un solo formulario las licencias de inhumación, exhumación, cremación de restos, traslado de restos y traslado de cenizas ante el DADIS.</p>
+      <div class="facts-grid">
+        <div class="fact"><span class="fact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6.5c0-2-2.2-3-5-3s-5 1-5 3 1.8 2.7 5 3.5 5 1.5 5 4-2.2 4-5 4-5-1.2-5-3.5"/></svg></span><div><small>Costo del trámite</small><strong>Gratuito</strong><p>No requiere ningún pago.</p></div></div>
+        <div class="fact"><span class="fact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>Solicitud múltiple</small><strong>Trámites combinados</strong><p>Ej. Exhumación + Cremación + Traslado de cenizas en un solo radicado.</p></div></div>
+      </div>
+      <div class="notice"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><div><strong>Antes de comenzar</strong><p>Ten a la mano los documentos de identidad y el certificado de defunción en formato PDF. Según la(s) licencia(s) seleccionada(s) y las condiciones del caso, el sistema te indicará automáticamente los soportes obligatorios y circunstanciales.</p></div></div>
+      <form method="post" class="step-form">{% csrf_token %}<div class="form-actions end"><button class="button primary" type="submit">Comenzar trámite <span aria-hidden="true">→</span></button></div></form>
+
+    {% else %}
+      <form method="post" enctype="multipart/form-data" class="step-form" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="error-summary" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+        {% if paso == 2 %}
+          <p class="section-intro">Ingresa los datos de la persona que realiza la solicitud.</p>
+          <div class="fields-grid">
+            {% for field in form %}<div class="field {% if field.name == 'solicitante_nombre' %}full{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }} <span aria-hidden="true">*</span></label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
+          </div>
+
+        {% elif paso == 3 %}
+          <p class="section-intro">Selecciona el medio al que enviaremos tu código de validación de 6 dígitos.</p>
+          <div class="choice-list">
+            {{ form.metodo_validacion.errors }}
+            {% for radio in form.metodo_validacion %}
+            <label class="choice-card">
+              {{ radio.tag }}
+              <span class="choice-symbol">
+                {% if radio.data.value == 'CORREO' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+                {% elif radio.data.value == 'WHATSAPP' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z"/><path d="M9 9.5c1 3 2.5 4.5 5.5 5.5"/></svg>
+                {% endif %}
+              </span>
+              <span>
+                <strong>{{ radio.choice_label }}</strong>
+                <small>
+                  {% if radio.data.value == 'CORREO' %}{{ solicitud.correo }}{% elif radio.data.value == 'WHATSAPP' %}{{ solicitud.celular }}{% endif %}
+                </small>
+              </span>
+              <span class="radio-dot"></span>
+            </label>
+            {% endfor %}
+          </div>
+          <div class="demo-note">Para este MVP no se realiza un envío real. El código de demostración es <strong>112233</strong>.</div>
+
+        {% elif paso == 4 %}
+          <p class="section-intro">Ingresa el código que enviamos por {% if solicitud.metodo_validacion == 'CORREO' %}correo electrónico a <strong>{{ solicitud.correo }}</strong>{% else %}WhatsApp al <strong>{{ solicitud.celular }}</strong>{% endif %}.</p>
+          <div class="verification-box"><div class="field">{{ form.codigo.errors }}<label for="{{ form.codigo.id_for_label }}">{{ form.codigo.label }}</label>{{ form.codigo }}<small>{{ form.codigo.help_text }}</small></div><div class="demo-note">Código para pruebas: <strong>112233</strong></div></div>
+
+        {% elif paso == 5 %}
+          <p class="section-intro">Registra los datos generales del fallecido. Esta información es compartida para todas las licencias.</p>
+          <div class="fields-grid">
+            {% for field in form %}
+            <div class="field {% if field.name == 'fallecido_nombre' or field.name == 'parque_cementerial' %}full{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span aria-hidden="true">*</span>{% endif %}</label>
+              {{ field }}
+              {{ field.errors }}
+            </div>
+            {% endfor %}
+          </div>
+
+        {% elif paso == 6 %}
+          <p class="section-intro">Elige la(s) licencia(s) que necesitas. Puedes combinar licencias encadenadas (por ejemplo: Exhumación + Cremación de restos + Traslado de cenizas).</p>
+          {{ form.licencias.errors }}
+          <div class="choice-list" id="licencias-selector">
+            {% for checkbox in form.licencias %}
+            <label class="choice-card license-choice" data-license="{{ checkbox.data.value }}">
+              {{ checkbox.tag }}
+              <span>
+                <strong>{{ checkbox.choice_label }}</strong>
+                <small>
+                  {% if checkbox.data.value == 'INHUMACION' %}Trámite individual para sepultar el cuerpo en parque cementerial. (No combinable con otras licencias).
+                  {% elif checkbox.data.value == 'EXHUMACION' %}Extracción de restos en bóveda. Puedes combinarla con traslado de restos o cremación de restos.
+                  {% elif checkbox.data.value == 'CREMACION' %}Cremación de restos óseos. Puedes combinarla con traslado de cenizas.
+                  {% elif checkbox.data.value == 'TRASLADO_RESTOS' %}Traslado de restos hacia un cementerio distrital, privado o rural.
+                  {% elif checkbox.data.value == 'TRASLADO_CENIZAS' %}Traslado de cenizas indicando cementerio de cremación y fecha de inhumación.{% endif %}
+                </small>
+              </span>
+              <span class="radio-dot"></span>
+            </label>
+            {% endfor %}
+          </div>
+
+          <div class="notice compact" id="chained-hint" style="display:none;">
+            <div>
+              <strong id="chained-hint-title">Licencias complementarias sugeridas</strong>
+              <p id="chained-hint-body"></p>
+            </div>
+          </div>
+
+          <div class="license-extra-panel" data-panel="INHUMACION">
+            <h3>Datos para Licencia de Inhumación</h3>
+            <div class="fields-grid">
+              <div class="field full">
+                <label for="{{ form.inhumacion_parque_cementerial.id_for_label }}">{{ form.inhumacion_parque_cementerial.label }} <span aria-hidden="true">*</span></label>
+                {{ form.inhumacion_parque_cementerial }}
+                {{ form.inhumacion_parque_cementerial.errors }}
+              </div>
+            </div>
+          </div>
+
+          <div class="license-extra-panel" data-panel="EXHUMACION">
+            <h3>Datos de la bóveda (Licencia de Exhumación)</h3>
+            <div class="fields-grid">
+              <div class="field">
+                <label for="{{ form.exhumacion_sector.id_for_label }}">{{ form.exhumacion_sector.label }} <span aria-hidden="true">*</span></label>
+                {{ form.exhumacion_sector }}
+                {{ form.exhumacion_sector.errors }}
+              </div>
+              <div class="field">
+                <label for="{{ form.exhumacion_boveda.id_for_label }}">{{ form.exhumacion_boveda.label }} <span aria-hidden="true">*</span></label>
+                {{ form.exhumacion_boveda }}
+                {{ form.exhumacion_boveda.errors }}
+              </div>
+              <div class="field">
+                <label for="{{ form.exhumacion_bloque.id_for_label }}">{{ form.exhumacion_bloque.label }} <span aria-hidden="true">*</span></label>
+                {{ form.exhumacion_bloque }}
+                {{ form.exhumacion_bloque.errors }}
+              </div>
+            </div>
+          </div>
+
+          <div class="license-extra-panel" data-panel="CREMACION">
+            <h3>Licencia de Cremación de restos</h3>
+            <p class="muted-note" style="margin:0;">Esta licencia no solicita campos adicionales distintos a los datos generales del solicitante y del fallecido.</p>
+          </div>
+
+          <div class="license-extra-panel" data-panel="TRASLADO_RESTOS">
+            <h3>Datos para Licencia de Traslado de restos</h3>
+            <div class="fields-grid">
+              <div class="field">
+                <label for="{{ form.traslado_restos_fecha_inhumacion.id_for_label }}">{{ form.traslado_restos_fecha_inhumacion.label }} <span aria-hidden="true">*</span></label>
+                {{ form.traslado_restos_fecha_inhumacion }}
+                {{ form.traslado_restos_fecha_inhumacion.errors }}
+              </div>
+              <div class="field">
+                <label for="{{ form.traslado_restos_cementerio_origen.id_for_label }}">{{ form.traslado_restos_cementerio_origen.label }} <span aria-hidden="true">*</span></label>
+                {{ form.traslado_restos_cementerio_origen }}
+                {{ form.traslado_restos_cementerio_origen.errors }}
+              </div>
+              <div class="field">
+                <label for="{{ form.traslado_restos_tipo_destino.id_for_label }}">{{ form.traslado_restos_tipo_destino.label }} <span aria-hidden="true">*</span></label>
+                {{ form.traslado_restos_tipo_destino }}
+                {{ form.traslado_restos_tipo_destino.errors }}
+              </div>
+              <div class="field">
+                <label for="{{ form.traslado_restos_cementerio_destino.id_for_label }}">{{ form.traslado_restos_cementerio_destino.label }} <span aria-hidden="true">*</span></label>
+                {{ form.traslado_restos_cementerio_destino }}
+                {{ form.traslado_restos_cementerio_destino.errors }}
+              </div>
+            </div>
+          </div>
+
+          <div class="license-extra-panel" data-panel="TRASLADO_CENIZAS">
+            <h3>Datos para Licencia de Traslado de cenizas</h3>
+            <div class="fields-grid">
+              <div class="field">
+                <label for="{{ form.traslado_cenizas_cementerio_cremacion.id_for_label }}">{{ form.traslado_cenizas_cementerio_cremacion.label }} <span aria-hidden="true">*</span></label>
+                {{ form.traslado_cenizas_cementerio_cremacion }}
+                {{ form.traslado_cenizas_cementerio_cremacion.errors }}
+              </div>
+              <div class="field">
+                <label for="{{ form.traslado_cenizas_fecha_inhumacion.id_for_label }}">{{ form.traslado_cenizas_fecha_inhumacion.label }} <span aria-hidden="true">*</span></label>
+                {{ form.traslado_cenizas_fecha_inhumacion }}
+                {{ form.traslado_cenizas_fecha_inhumacion.errors }}
+              </div>
+            </div>
+          </div>
+
+        {% elif paso == 7 %}
+          <p class="section-intro">Carga los documentos obligatorios y circunstanciales en formato PDF para: <strong>{{ solicitud.nombres_licencias }}</strong>. Cada archivo puede pesar hasta 10 MB.</p>
+          <div class="upload-list">
+          {% for field in form %}{% with actual=soportes|get_item:field.name %}<div class="upload-row {% if actual %}has-file{% endif %}"><div class="upload-copy"><span class="pdf-label">PDF</span><div><label for="{{ field.id_for_label }}">{{ field.label }} <span aria-hidden="true">*</span></label>{% if actual %}<small class="uploaded-name">{{ actual.nombre_original }} · Cargado</small>{% else %}<small>Documento requerido según tu solicitud</small>{% endif %}</div></div><div class="upload-input">{{ field }}{{ field.errors }}</div></div>{% endwith %}{% endfor %}
+          </div>
+          {% if solicitud.fallecido_tipo_documento == 'RN' or solicitud.tipo_fallecimiento == 'NO_NATURAL' or solicitud.es_trasladado_fuera or solicitud.datos_traslado_restos.tipo_cementerio_destino == 'DISTRITAL' %}
+          <div class="notice compact"><div><strong>Soportes circunstanciales aplicados</strong><p>Incluimos los documentos requeridos según las condiciones seleccionadas (traslado fuera de Cartagena, muerte no natural o destino cementerio distrital).</p></div></div>
+          {% endif %}
+
+        {% elif paso == 8 %}
+          <p class="section-intro">Verifica que los datos sean correctos antes de enviar tu solicitud.</p>
+          <div class="summary-section"><div class="summary-title"><h3>Licencias solicitadas</h3><a href="{% url 'tramite_paso' 6 %}">Editar</a></div>
+            <p><strong>{{ solicitud.nombres_licencias }}</strong></p>
+            {% if solicitud.datos_exhumacion %}
+              <dl class="summary-grid"><div><dt>Exhumación · Sector</dt><dd>{{ solicitud.datos_exhumacion.sector }}</dd></div><div><dt>Bóveda / Bloque</dt><dd>Bóveda {{ solicitud.datos_exhumacion.boveda }} · Bloque {{ solicitud.datos_exhumacion.bloque }}</dd></div></dl>
+            {% endif %}
+            {% if solicitud.datos_traslado_restos %}
+              <dl class="summary-grid" style="margin-top:12px;"><div><dt>Traslado restos · Origen</dt><dd>{{ solicitud.datos_traslado_restos.cementerio_origen }} (Inhumación: {{ solicitud.datos_traslado_restos.fecha_inhumacion|date:'d/m/Y' }})</dd></div><div><dt>Destino</dt><dd>{{ solicitud.datos_traslado_restos.cementerio_destino }} ({{ solicitud.datos_traslado_restos.get_tipo_cementerio_destino_display }})</dd></div></dl>
+            {% endif %}
+            {% if solicitud.datos_traslado_cenizas %}
+              <dl class="summary-grid" style="margin-top:12px;"><div><dt>Traslado cenizas · Cementerio cremación</dt><dd>{{ solicitud.datos_traslado_cenizas.cementerio_cremacion }}</dd></div><div><dt>Fecha de inhumación</dt><dd>{{ solicitud.datos_traslado_cenizas.fecha_inhumacion|date:'d/m/Y' }}</dd></div></dl>
+            {% endif %}
+          </div>
+          <div class="summary-section"><div class="summary-title"><h3>Solicitante</h3><a href="{% url 'tramite_paso' 2 %}">Editar</a></div><dl class="summary-grid"><div><dt>Nombre</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div><div><dt>Documento</dt><dd>{{ solicitud.solicitante_tipo_documento }} {{ solicitud.solicitante_numero_documento }}</dd></div><div><dt>Contacto</dt><dd>{{ solicitud.celular }}<br>{{ solicitud.correo }}</dd></div><div><dt>Identidad</dt><dd><span class="status success">Verificada</span></dd></div></dl></div>
+          <div class="summary-section"><div class="summary-title"><h3>Fallecido</h3><a href="{% url 'tramite_paso' 5 %}">Editar</a></div><dl class="summary-grid"><div><dt>Nombre</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div><div><dt>Documento</dt><dd>{{ solicitud.fallecido_tipo_documento }} {{ solicitud.fallecido_numero_documento }}</dd></div>{% if solicitud.fallecido_sexo %}<div><dt>Sexo</dt><dd>{{ solicitud.get_fallecido_sexo_display }}</dd></div>{% endif %}{% if solicitud.fecha_nacimiento %}<div><dt>Fecha de nacimiento</dt><dd>{{ solicitud.fecha_nacimiento|date:'d/m/Y' }}</dd></div>{% endif %}<div><dt>Fecha de fallecimiento</dt><dd>{{ solicitud.fecha_defuncion|date:'d/m/Y' }}</dd></div><div><dt>Tipo de muerte</dt><dd>{{ solicitud.get_tipo_fallecimiento_display }}</dd></div><div><dt>Parentesco</dt><dd>{{ solicitud.parentesco }}</dd></div><div><dt>¿Trasladado fuera de Cartagena?</dt><dd>{% if solicitud.es_trasladado_fuera %}Sí{% else %}No{% endif %}</dd></div>{% if solicitud.parque_cementerial %}<div><dt>Parque cementerial</dt><dd>{{ solicitud.parque_cementerial }}</dd></div>{% endif %}</dl></div>
+          <div class="summary-section"><div class="summary-title"><h3>Soportes cargados</h3><a href="{% url 'tramite_paso' 7 %}">Editar</a></div><ul class="document-checklist">{% for soporte in solicitud.soportes.all %}<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7"/></svg><span>{{ soporte.get_tipo_display }}</span><small>PDF</small></li>{% endfor %}</ul></div>
+          <div class="declarations">{{ form.acepta_tratamiento.errors }}<label class="check-row">{{ form.acepta_tratamiento }}<span>{{ form.acepta_tratamiento.label }}</span></label>{{ form.declara_veracidad.errors }}<label class="check-row">{{ form.declara_veracidad }}<span>{{ form.declara_veracidad.label }}</span></label></div>
+        {% endif %}
+        <div class="form-actions"><a class="button secondary" href="{% if paso == 2 %}{% url 'tramite' %}{% else %}{% url 'tramite_paso' paso|add:'-1' %}{% endif %}"><span aria-hidden="true">←</span> Anterior</a><div class="action-group">{% if paso == 7 %}<button class="button secondary" type="submit" name="guardar" value="1">Guardar soportes</button>{% endif %}<button class="button primary" type="submit">{% if paso == 8 %}Enviar solicitud{% else %}Siguiente{% endif %} <span aria-hidden="true">→</span></button></div></div>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}Pago simulado · {{ solicitud.radicado }}{% endblock %}
+{% block content %}
+<div class="narrow-page wrap">
+  <section class="form-card">
+    <div class="form-card-head">
+      <span class="step-kicker">PASARELA SIMULADA (MVP) · {{ solicitud.radicado }}</span>
+      <h2>Pago de arriendo de elemento sepulcral</h2>
+    </div>
+
+    <dl class="summary-grid" style="margin-bottom:24px;">
+      <div><dt>Solicitante</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div>
+      <div><dt>Fallecido</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div>
+      <div><dt>Tipo de elemento</dt><dd>{{ solicitud.get_tipo_elemento_display }}</dd></div>
+      <div><dt>Cementerio</dt><dd>{{ solicitud.get_cementerio_display }}</dd></div>
+      <div><dt>Sector y número</dt><dd>Sector {{ solicitud.sector }} · N.° {{ solicitud.numero_elemento }}</dd></div>
+      <div><dt>Valor a pagar</dt><dd><strong>${{ solicitud.valor_pago }} COP</strong></dd></div>
+    </dl>
+
+    {% if solicitud.estado == 'PAGADA' %}
+      <div class="certificate-ready">
+        <div>
+          <strong>Pago confirmado exitosamente</strong>
+          <span>Certificado {{ solicitud.numero_certificado_pago }} · Ref {{ solicitud.referencia_pago }} ({{ solicitud.pagado_en|date:'d/m/Y H:i' }})</span>
+        </div>
+        <a class="button primary" href="{% url 'arriendo:certificado_ciudadano' solicitud.uuid %}">Descargar certificado (PDF)</a>
+      </div>
+      <div style="margin-top:20px;">
+        <a class="text-link" href="{% url 'arriendo:consulta' %}">← Volver a consulta de solicitud</a>
+      </div>
+    {% else %}
+      <form method="post" class="step-form">{% csrf_token %}
+        <p class="section-intro">Selecciona un método de pago simulado para completar el arriendo y generar tu certificado automáticamente.</p>
+        <div class="choice-list">
+          {% for radio in form.metodo_pago %}
+          <label class="choice-card">
+            {{ radio.tag }}
+            <span><strong>{{ radio.choice_label }}</strong></span>
+            <span class="radio-dot"></span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="demo-note">Esta es una simulación de pago para el MVP. No se realizará ningún cobro real.</div>
+        <div class="form-actions">
+          <a class="button secondary" href="{% url 'arriendo:consulta' %}">← Volver a consulta</a>
+          <button class="button primary" type="submit">Simular pago exitoso →</button>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

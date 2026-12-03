@@ -1,0 +1,108 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}{{ paso_info.titulo }} · Arriendo{% endblock %}
+{% block content %}
+<div class="procedure-head wrap">
+  <div class="procedure-label">TRÁMITE EN LÍNEA · CEMENTERIOS DISTRITALES</div>
+  <h1>Solicitud de arriendo de elementos sepulcrales</h1>
+  <p>Diligencia tu solicitud de arriendo (bóveda o profundización). Este trámite gestiona internamente tu licencia de inhumación ante el DADIS. Los campos marcados con * son obligatorios.</p>
+</div>
+<div class="wizard wrap">
+  <aside class="progress-sidebar" aria-label="Progreso del formulario">
+    <div class="mobile-progress"><span>Paso {{ paso }} de {{ total_pasos }}</span><strong>{{ paso_info.titulo }}</strong><div class="progress-track"><i style="width:{{ progreso }}%"></i></div></div>
+    <ol class="step-list">
+      {% for item in pasos %}
+      <li class="step-item {% if item.numero == paso %}active{% elif item.numero < paso or solicitud and item.numero < solicitud.paso_maximo %}done{% endif %}">
+        {% if solicitud and item.numero <= solicitud.paso_maximo and item.numero != paso %}<a href="{% url 'arriendo:tramite_paso' item.numero %}">{% else %}<div class="step-static">{% endif %}
+          <span class="step-number">{% if item.numero < paso or solicitud and item.numero < solicitud.paso_maximo and item.numero != paso %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7"/></svg>{% else %}{{ item.numero }}{% endif %}</span>
+          <span><strong>{{ item.titulo }}</strong><small>{{ item.corto }}</small></span>
+        {% if solicitud and item.numero <= solicitud.paso_maximo and item.numero != paso %}</a>{% else %}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="sidebar-help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 11v6 M12 7h.01"/></svg><p>Tu avance se guarda en cada paso. No cierres esta ventana hasta enviar la solicitud.</p></div>
+  </aside>
+
+  <section class="form-card" aria-labelledby="step-title">
+    <div class="form-card-head"><span class="step-kicker">PASO {{ paso }} DE {{ total_pasos }}</span><h2 id="step-title">{{ paso_info.titulo }}</h2></div>
+
+    {% if paso == 1 %}
+      <p class="lead">Solicita el arriendo de un elemento sepulcral (bóveda o profundización) en los cementerios Olaya, Manga, Ternera o Albornoz.</p>
+      <div class="facts-grid">
+        <div class="fact"><span class="fact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6.5c0-2-2.2-3-5-3s-5 1-5 3 1.8 2.7 5 3.5 5 1.5 5 4-2.2 4-5 4-5-1.2-5-3.5"/></svg></span><div><small>Trámite integrado</small><strong>Arriendo + Inhumación DADIS</strong><p>Al aprobarse tu documentación, tramitamos automáticamente la licencia de inhumación.</p></div></div>
+        <div class="fact"><span class="fact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>Pago en línea (MVP)</small><strong>Enlace habilitado</strong><p>Recibirás el enlace de pago cuando el DADIS apruebe la licencia.</p></div></div>
+      </div>
+      <div class="notice"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><div><strong>Documentos requeridos</strong><p>Deberás adjuntar en PDF: documento de identidad del solicitante, documento de identidad del fallecido y certificado/acta de defunción (más documentos circunstanciales si aplica traslado fuera de Cartagena o muerte no natural).</p></div></div>
+      <form method="post" class="step-form">{% csrf_token %}<div class="form-actions end"><button class="button primary" type="submit">Comenzar solicitud <span aria-hidden="true">→</span></button></div></form>
+
+    {% else %}
+      <form method="post" enctype="multipart/form-data" class="step-form" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="error-summary" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+        {% if paso == 2 %}
+          <p class="section-intro">Ingresa los datos de la persona que realiza la solicitud de arriendo.</p>
+          <div class="fields-grid">
+            {% for field in form %}<div class="field {% if field.name == 'solicitante_nombre' %}full{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }} <span aria-hidden="true">*</span></label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
+          </div>
+
+        {% elif paso == 3 %}
+          <p class="section-intro">Selecciona el medio al que enviaremos tu código de validación de 6 dígitos.</p>
+          <div class="choice-list">
+            {{ form.metodo_validacion.errors }}
+            {% for radio in form.metodo_validacion %}
+            <label class="choice-card">
+              {{ radio.tag }}
+              <span class="choice-symbol">
+                {% if radio.data.value == 'CORREO' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+                {% elif radio.data.value == 'WHATSAPP' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z"/><path d="M9 9.5c1 3 2.5 4.5 5.5 5.5"/></svg>
+                {% endif %}
+              </span>
+              <span>
+                <strong>{{ radio.choice_label }}</strong>
+                <small>{% if radio.data.value == 'CORREO' %}{{ solicitud.correo }}{% elif radio.data.value == 'WHATSAPP' %}{{ solicitud.celular }}{% endif %}</small>
+              </span>
+              <span class="radio-dot"></span>
+            </label>
+            {% endfor %}
+          </div>
+          <div class="demo-note">Para este MVP no se realiza un envío real. El código de demostración es <strong>112233</strong>.</div>
+
+        {% elif paso == 4 %}
+          <p class="section-intro">Ingresa el código que enviamos por {% if solicitud.metodo_validacion == 'CORREO' %}correo electrónico a <strong>{{ solicitud.correo }}</strong>{% else %}WhatsApp al <strong>{{ solicitud.celular }}</strong>{% endif %}.</p>
+          <div class="verification-box"><div class="field">{{ form.codigo.errors }}<label for="{{ form.codigo.id_for_label }}">{{ form.codigo.label }}</label>{{ form.codigo }}<small>{{ form.codigo.help_text }}</small></div><div class="demo-note">Código para pruebas: <strong>112233</strong></div></div>
+
+        {% elif paso == 5 %}
+          <p class="section-intro">Registra los datos del fallecido requeridos para el proceso de inhumación y arriendo.</p>
+          <div class="fields-grid">
+            {% for field in form %}
+            <div class="field {% if field.name == 'fallecido_nombre' or field.name == 'parque_cementerial' %}full{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span aria-hidden="true">*</span>{% endif %}</label>
+              {{ field }}
+              {{ field.errors }}
+            </div>
+            {% endfor %}
+          </div>
+
+        {% elif paso == 6 %}
+          <p class="section-intro">Carga los documentos obligatorios y circunstanciales en formato PDF (máximo 10 MB por archivo).</p>
+          <div class="upload-list">
+          {% for field in form %}{% with actual=soportes|get_item:field.name %}<div class="upload-row {% if actual %}has-file{% endif %}"><div class="upload-copy"><span class="pdf-label">PDF</span><div><label for="{{ field.id_for_label }}">{{ field.label }} <span aria-hidden="true">*</span></label>{% if actual %}<small class="uploaded-name">{{ actual.nombre_original }} · Cargado</small>{% else %}<small>Documento obligatorio</small>{% endif %}</div></div><div class="upload-input">{{ field }}{{ field.errors }}</div></div>{% endwith %}{% endfor %}
+          </div>
+          {% if solicitud.fallecido_tipo_documento == 'RN' or solicitud.tipo_fallecimiento == 'NO_NATURAL' or solicitud.es_trasladado_fuera %}
+          <div class="notice compact"><div><strong>Soportes situacionales aplicados</strong><p>Incluimos los documentos requeridos según las condiciones seleccionadas (traslado fuera de Cartagena, muerte no natural o recién nacido).</p></div></div>
+          {% endif %}
+
+        {% elif paso == 7 %}
+          <p class="section-intro">Verifica que los datos sean correctos antes de radicar tu solicitud de arriendo.</p>
+          <div class="summary-section"><div class="summary-title"><h3>Solicitante</h3><a href="{% url 'arriendo:tramite_paso' 2 %}">Editar</a></div><dl class="summary-grid"><div><dt>Nombre</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div><div><dt>Documento</dt><dd>{{ solicitud.solicitante_tipo_documento }} {{ solicitud.solicitante_numero_documento }}</dd></div><div><dt>Contacto</dt><dd>{{ solicitud.celular }}<br>{{ solicitud.correo }}</dd></div><div><dt>Identidad</dt><dd><span class="status success">Verificada</span></dd></div></dl></div>
+          <div class="summary-section"><div class="summary-title"><h3>Fallecido (Inhumación)</h3><a href="{% url 'arriendo:tramite_paso' 5 %}">Editar</a></div><dl class="summary-grid"><div><dt>Nombre</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div><div><dt>Documento</dt><dd>{{ solicitud.fallecido_tipo_documento }} {{ solicitud.fallecido_numero_documento }}</dd></div>{% if solicitud.fallecido_sexo %}<div><dt>Sexo</dt><dd>{{ solicitud.get_fallecido_sexo_display }}</dd></div>{% endif %}{% if solicitud.fecha_nacimiento %}<div><dt>Fecha de nacimiento</dt><dd>{{ solicitud.fecha_nacimiento|date:'d/m/Y' }}</dd></div>{% endif %}<div><dt>Fecha de fallecimiento</dt><dd>{{ solicitud.fecha_defuncion|date:'d/m/Y' }}</dd></div><div><dt>Tipo de muerte</dt><dd>{{ solicitud.get_tipo_fallecimiento_display }}</dd></div><div><dt>Parentesco</dt><dd>{{ solicitud.parentesco }}</dd></div><div><dt>¿Trasladado fuera de Cartagena?</dt><dd>{% if solicitud.es_trasladado_fuera %}Sí{% else %}No{% endif %}</dd></div><div><dt>Parque cementerial</dt><dd>{{ solicitud.parque_cementerial }}</dd></div></dl></div>
+          <div class="summary-section"><div class="summary-title"><h3>Soportes cargados</h3><a href="{% url 'arriendo:tramite_paso' 6 %}">Editar</a></div><ul class="document-checklist">{% for soporte in solicitud.soportes.all %}<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7"/></svg><span>{{ soporte.get_tipo_display }}</span><small>PDF</small></li>{% endfor %}</ul></div>
+          <div class="declarations">{{ form.acepta_tratamiento.errors }}<label class="check-row">{{ form.acepta_tratamiento }}<span>{{ form.acepta_tratamiento.label }}</span></label>{{ form.declara_veracidad.errors }}<label class="check-row">{{ form.declara_veracidad }}<span>{{ form.declara_veracidad.label }}</span></label></div>
+        {% endif %}
+        <div class="form-actions"><a class="button secondary" href="{% if paso == 2 %}{% url 'arriendo:tramite' %}{% else %}{% url 'arriendo:tramite_paso' paso|add:'-1' %}{% endif %}"><span aria-hidden="true">←</span> Anterior</a><div class="action-group">{% if paso == 6 %}<button class="button secondary" type="submit" name="guardar" value="1">Guardar soportes</button>{% endif %}<button class="button primary" type="submit">{% if paso == 7 %}Enviar solicitud{% else %}Siguiente{% endif %} <span aria-hidden="true">→</span></button></div></div>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

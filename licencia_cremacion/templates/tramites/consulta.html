@@ -1,0 +1,55 @@
+{% extends 'base.html' %}{% load tramites_tags %}{% block title %}Consultar solicitud{% endblock %}
+{% block content %}
+<div class="consulta-page wrap">
+  <div class="consulta-heading"><span class="step-kicker">SEGUIMIENTO EN LÍNEA</span><h1>Consulta tu solicitud</h1><p>Ingresa los datos que recibiste al radicar el trámite.</p></div>
+  <div class="consulta-layout">
+    <section class="form-card compact-card">
+      <form method="post" class="step-form" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="error-summary">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="field"><label for="{{ form.radicado.id_for_label }}">{{ form.radicado.label }}</label>{{ form.radicado }}{{ form.radicado.errors }}</div>
+        <div class="field"><label for="{{ form.documento.id_for_label }}">{{ form.documento.label }}</label>{{ form.documento }}{{ form.documento.errors }}</div>
+        <button class="button primary full" type="submit">Buscar solicitud</button>
+      </form>
+    </section>
+    {% if solicitud %}
+    <section class="tracking-card">
+      <div class="tracking-top">
+        <div><small>NÚMERO DE RADICADO</small><h2>{{ solicitud.radicado }}</h2></div>
+        <span class="status {{ solicitud.estado|estado_clase }}">{{ solicitud.get_estado_display }}</span>
+      </div>
+      <dl class="summary-grid">
+        <div><dt>Solicitante</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div>
+        <div><dt>Fallecido</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div>
+        <div><dt>Fecha de radicación</dt><dd>{{ solicitud.radicada_en|date:'d/m/Y H:i' }}</dd></div>
+        <div><dt>Licencia(s) solicitada(s)</dt><dd>{{ solicitud.nombres_licencias }}</dd></div>
+      </dl>
+      {% if solicitud.observaciones and solicitud.estado == 'OBSERVADA' %}
+        <div class="notice warning"><div><strong>Observaciones de revisión</strong><p>{{ solicitud.observaciones }}</p></div></div>
+      {% elif solicitud.observaciones and solicitud.estado == 'RECHAZADA' %}
+        <div class="notice warning"><div><strong>Solicitud rechazada</strong><p>{{ solicitud.observaciones }}</p></div></div>
+      {% endif %}
+      {% if solicitud.estado == 'EXPEDIDA' %}
+        <div class="certificate-ready" style="flex-direction:column;align-items:stretch;">
+          <div>
+            <strong>Tu(s) licencia(s) está(n) lista(s) para descargar</strong>
+            <span>Certificado N.° {{ solicitud.numero_certificado }}</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">
+            {% for lic in solicitud.licencias.all %}
+              <a class="button primary" href="{% url 'certificado_ciudadano_tipo' lic.codigo %}">Descargar {{ lic.nombre }} (PDF)</a>
+            {% empty %}
+              <a class="button primary" href="{% url 'certificado_ciudadano' %}">Descargar PDF</a>
+            {% endfor %}
+            {% if solicitud.licencias.count > 1 %}
+              <a class="button secondary" href="{% url 'certificado_ciudadano' %}">Descargar todas en un solo PDF</a>
+            {% endif %}
+          </div>
+        </div>
+      {% elif solicitud.estado != 'RECHAZADA' %}
+        <p class="muted-note">Te mostraremos las licencias aquí para descargar cuando el funcionario apruebe la solicitud.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
