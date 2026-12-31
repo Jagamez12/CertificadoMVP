@@ -1,0 +1,88 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}Consultar Solemnidad{% endblock %}
+{% block content %}
+<div class="consulta-page wrap">
+  <div class="consulta-heading">
+    <span class="step-kicker">SEGUIMIENTO EN LÍNEA · SERVICIO DE SOLEMNIDAD</span>
+    <h1>Consulta tu solicitud de solemnidad</h1>
+    <p>Revisa el estado de tu trámite, firma digitalmente el acta de entrega de implementos y descarga el documento.</p>
+  </div>
+  <div class="consulta-layout">
+    <section class="form-card compact-card">
+      <form method="post" class="step-form" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="error-summary">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="field"><label for="{{ form.radicado.id_for_label }}">{{ form.radicado.label }}</label>{{ form.radicado }}{{ form.radicado.errors }}</div>
+        <div class="field"><label for="{{ form.documento.id_for_label }}">{{ form.documento.label }}</label>{{ form.documento }}{{ form.documento.errors }}</div>
+        <button class="button primary full" type="submit">Buscar solicitud</button>
+      </form>
+    </section>
+
+    {% if solicitud %}
+    <section class="tracking-card">
+      <div class="tracking-top">
+        <div><small>NÚMERO DE RADICADO</small><h2>{{ solicitud.radicado }}</h2></div>
+        <span class="status {{ solicitud.estado|estado_clase }}">{{ solicitud.get_estado_display }}</span>
+      </div>
+
+      <dl class="summary-grid">
+        <div><dt>Solicitante / Responsable</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div>
+        <div><dt>Fallecido</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div>
+        <div><dt>Condición</dt><dd>{{ solicitud.get_condicion_solemnidad_display }}</dd></div>
+        <div><dt>Fecha de radicación</dt><dd>{{ solicitud.radicada_en|date:'d/m/Y H:i' }}</dd></div>
+      </dl>
+
+      {% if solicitud.motivo_rechazo and solicitud.estado == 'RECHAZADA' %}
+        <div class="notice warning"><div><strong>Solicitud rechazada</strong><p>{{ solicitud.motivo_rechazo }}</p></div></div>
+      {% endif %}
+
+      <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--line);">
+        <h3 style="margin-bottom:14px;">Detalle del paso a paso</h3>
+        <div class="history-panel" style="padding:0;border:0;">
+          <ol>
+            {% for p in pasos_seguimiento %}
+            <li>
+              <i style="{% if p.estado == 'done' %}background:var(--teal);{% elif p.estado == 'error' %}background:var(--red);{% elif p.estado == 'pending' %}background:#cbd5e1;{% endif %}"></i>
+              <div><strong>{{ p.titulo }}</strong><p>{{ p.detalle }}</p></div>
+            </li>
+            {% endfor %}
+          </ol>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line);">
+        <h3 style="margin-bottom:10px;">Estado de documentos</h3>
+        <ul class="document-checklist">
+          {% for soporte in solicitud.soportes.all %}
+          <li style="flex-wrap:wrap;">
+            <span><strong>{{ soporte.get_tipo_display }}</strong>{% if soporte.reemplazado_por_funeraria %} <small>(Actualizado por funeraria)</small>{% endif %}</span>
+            <small><span class="status {{ soporte.estado|estado_clase }}">{{ soporte.get_estado_display }}</span></small>
+            {% if soporte.estado == 'RECHAZADO' and soporte.observacion %}
+              <div style="flex-basis:100%;font-size:.75rem;color:var(--red);margin-top:4px;">Motivo de rechazo: {{ soporte.observacion }}</div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {% if solicitud.estado == 'PENDIENTE_FIRMA' %}
+        <div class="certificate-ready" style="background:var(--amber-bg);margin-top:22px;">
+          <div>
+            <strong>Acta de entrega lista para firma digital</strong>
+            <span>{{ solicitud.numero_acta }} · Ataúd, féretro y flores (no incluye bóveda ni lote)</span>
+          </div>
+          <a class="button primary" href="{% url 'solemnidad:firmar_acta' solicitud.uuid %}">Firmar digitalmente →</a>
+        </div>
+      {% elif solicitud.estado == 'FIRMADA' or solicitud.estado == 'FINALIZADA' %}
+        <div class="certificate-ready" style="margin-top:22px;">
+          <div>
+            <strong>Acta firmada digitalmente ({{ solicitud.numero_acta }})</strong>
+            <span>Firmada por {{ solicitud.firma_nombre }} el {{ solicitud.firmado_en|date:'d/m/Y H:i' }}</span>
+          </div>
+          <a class="button primary" href="{% url 'solemnidad:descargar_acta_ciudadano' solicitud.uuid %}">Descargar Acta (PDF)</a>
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

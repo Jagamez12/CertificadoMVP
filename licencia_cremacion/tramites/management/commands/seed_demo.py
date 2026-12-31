@@ -1,6 +1,7 @@
 from datetime import date
 from io import BytesIO
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -34,6 +35,16 @@ class Command(BaseCommand):
         funcionario.is_active = True
         funcionario.set_password("ClaveDemo2026!")
         funcionario.save()
+
+        grupo_funeraria, _ = Group.objects.get_or_create(name="Funeraria")
+        funeraria, _ = User.objects.get_or_create(
+            username="funeraria",
+            defaults={"first_name": "Funeraria", "last_name": "Cartagena Demo", "email": "funeraria@demo.gov.co", "is_staff": False},
+        )
+        funeraria.is_active = True
+        funeraria.set_password("ClaveDemo2026!")
+        funeraria.save()
+        funeraria.groups.add(grupo_funeraria)
 
         casos = [
             dict(radicado="LC-2026-100001", estado="RADICADA", solicitante_nombre="Ana María Torres", solicitante_numero_documento="1020304050", fallecido_nombre="Carlos Torres Ruiz", fallecido_numero_documento="79345678", parentesco="Padre", tipo_fallecimiento="NATURAL"),

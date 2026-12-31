@@ -6,6 +6,12 @@ def get_item(diccionario, clave):
     return diccionario.get(clave)
 
 @register.filter
+def es_funeraria(user):
+    if not user or not user.is_authenticated:
+        return False
+    return user.is_superuser or user.groups.filter(name="Funeraria").exists()
+
+@register.filter
 def estado_clase(estado):
     return {
         "RADICADA": "info",
@@ -18,6 +24,10 @@ def estado_clase(estado):
         "PENDIENTE_PAGO": "warning",
         "PAGADA": "success",
         "EXPEDIDA": "success",
+        "EN_FUNERARIA": "info",
+        "PENDIENTE_FIRMA": "warning",
+        "FIRMADA": "info",
+        "FINALIZADA": "success",
         "APROBADO": "success",
         "RECHAZADO": "danger",
         "PENDIENTE": "neutral",

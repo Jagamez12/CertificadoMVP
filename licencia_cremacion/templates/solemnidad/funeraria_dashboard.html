@@ -1,0 +1,47 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}Panel Funeraria · Solemnidad{% endblock %}{% block body_class %}staff-area{% endblock %}
+{% block content %}
+<div class="staff-page wrap">
+  <div class="staff-heading">
+    <div><span class="step-kicker">FUNERARIA AUTORIZADA · SOLEMNIDAD</span><h1>Gestión de Servicios de Solemnidad</h1><p>Revisa expedientes, apoya al ciudadano corrigiendo soportes si es necesario, emite actas y sube evidencia final.</p></div>
+    <div class="user-chip"><span>{{ request.user.first_name|default:request.user.username|slice:':1'|upper }}</span><div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>Cuenta Funeraria</small></div></div>
+  </div>
+  <div class="stats-grid">
+    <div><small>Por atender</small><strong>{{ stats.por_atender }}</strong><span>Remitidas por Alcaldía</span></div>
+    <div><small>Pendiente firma</small><strong>{{ stats.pendiente_firma }}</strong><span>Esperando firma ciudadana</span></div>
+    <div><small>Para evidencia</small><strong>{{ stats.para_evidencia }}</strong><span>Firmadas por el solicitante</span></div>
+    <div><small>Finalizadas</small><strong>{{ stats.finalizadas }}</strong><span>Servicios cerrados</span></div>
+  </div>
+  <section class="records-panel">
+    <form class="filters" method="get">
+      <div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input type="search" name="q" value="{{ busqueda }}" placeholder="Buscar radicado, solicitante o fallecido" aria-label="Buscar"></div>
+      <select name="estado" aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option>
+        {% for value,label in estados_funeraria %}<option value="{{ value }}" {% if estado == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="button secondary" type="submit">Filtrar</button>
+      {% if busqueda or estado %}<a class="text-link" href="{% url 'solemnidad:funeraria_dashboard' %}">Limpiar</a>{% endif %}
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Radicado</th><th>Solicitante</th><th>Fallecido</th><th>Condición</th><th>Acta</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+        <tbody>
+          {% for item in pagina %}
+          <tr>
+            <td><a class="record-id" href="{% url 'solemnidad:funeraria_detalle' item.pk %}">{{ item.radicado }}</a></td>
+            <td><strong>{{ item.solicitante_nombre }}</strong><small>{{ item.solicitante_tipo_documento }} {{ item.solicitante_numero_documento }}</small></td>
+            <td>{{ item.fallecido_nombre }}</td>
+            <td><small style="color:var(--ink);font-weight:600;">{{ item.get_condicion_solemnidad_display }}</small></td>
+            <td><small>{{ item.numero_acta|default:'Sin emitir' }}</small></td>
+            <td><span class="status {{ item.estado|estado_clase }}">{{ item.get_estado_display }}</span></td>
+            <td><a class="row-action" href="{% url 'solemnidad:funeraria_detalle' item.pk %}">Gestionar →</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7"><div class="empty-state"><strong>No hay servicios asignados</strong><span>Cuando la Alcaldía apruebe una solicitud aparecerá aquí.</span></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

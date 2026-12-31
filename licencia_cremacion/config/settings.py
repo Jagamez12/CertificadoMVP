@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "tramites",
     "arriendo",
+    "solemnidad",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

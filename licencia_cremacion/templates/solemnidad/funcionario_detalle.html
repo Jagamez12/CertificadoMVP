@@ -1,0 +1,100 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}{{ solicitud.radicado }} · Solemnidad{% endblock %}{% block body_class %}staff-area{% endblock %}
+{% block content %}
+<div class="staff-page wrap">
+  <a class="back-link" href="{% url 'solemnidad:funcionario_dashboard' %}">← Volver a la bandeja de Solemnidad</a>
+  <div class="case-heading">
+    <div>
+      <span class="step-kicker">SOLEMNIDAD · {{ solicitud.radicado }}</span>
+      <h1>{{ solicitud.fallecido_nombre }}</h1>
+      <p>Condición: <strong>{{ solicitud.get_condicion_solemnidad_display }}</strong> · Solicitante: {{ solicitud.solicitante_nombre }}</p>
+    </div>
+    <span class="status large {{ solicitud.estado|estado_clase }}">{{ solicitud.get_estado_display }}</span>
+  </div>
+
+  <div class="case-layout">
+    <div class="case-main">
+      <section class="case-section">
+        <div class="case-section-title"><h2>Revisión documental (Alcaldía)</h2><span>{{ soportes|length }} documento{{ soportes|length|pluralize }}</span></div>
+        <p class="section-intro">Aprueba o rechaza cada documento soporte. Solo cuando todos estén aprobados podrás remitir la solicitud a la funeraria.</p>
+        <div class="review-docs">
+          {% for soporte in soportes %}
+          <form method="post" class="review-doc">{% csrf_token %}
+            <input type="hidden" name="accion" value="soporte">
+            <input type="hidden" name="soporte_id" value="{{ soporte.pk }}">
+            <div class="review-doc-head">
+              <div><span class="pdf-label">PDF</span><div><strong>{{ soporte.get_tipo_display }}</strong><a href="{% url 'solemnidad:ver_soporte' solicitud.pk soporte.pk %}" target="_blank" rel="noopener">{{ soporte.nombre_original }} ↗</a></div></div>
+              <span class="status {{ soporte.estado|estado_clase }}">{{ soporte.get_estado_display }}</span>
+            </div>
+            <div class="review-doc-bottom" style="flex-wrap:wrap;">
+              <input type="text" name="observacion" value="{{ soporte.observacion }}" placeholder="Observación o motivo de rechazo (obligatorio si rechazas)" aria-label="Observación">
+              <button class="button small secondary" type="submit" name="estado_soporte" value="APROBADO">Aprobar PDF</button>
+              <button class="button small danger" type="submit" name="estado_soporte" value="RECHAZADO">Rechazar PDF</button>
+            </div>
+          </form>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="case-section">
+        <div class="case-section-title"><h2>Datos del solicitante y fallecido</h2></div>
+        <dl class="summary-grid three">
+          <div><dt>Solicitante / Responsable</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div>
+          <div><dt>Documento solicitante</dt><dd>{{ solicitud.solicitante_tipo_documento }} {{ solicitud.solicitante_numero_documento }}</dd></div>
+          <div><dt>Contacto</dt><dd>{{ solicitud.celular }} · {{ solicitud.correo }}</dd></div>
+          <div><dt>Fallecido</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div>
+          <div><dt>Documento fallecido</dt><dd>{{ solicitud.fallecido_tipo_documento }} {{ solicitud.fallecido_numero_documento }}</dd></div>
+          <div><dt>Condición</dt><dd>{{ solicitud.get_condicion_solemnidad_display }}</dd></div>
+          <div><dt>Fecha fallecimiento</dt><dd>{{ solicitud.fecha_defuncion|date:'d/m/Y' }}</dd></div>
+          <div><dt>¿Solicita licencia de inhumación?</dt><dd>{% if solicitud.solicita_inhumacion %}Sí{% if solicitud.solicitud_dadis %} (DADIS: {{ solicitud.solicitud_dadis.radicado }}){% endif %}{% else %}No{% endif %}</dd></div>
+          {% if solicitud.solicita_inhumacion %}
+            <div><dt>Parque cementerial</dt><dd>{{ solicitud.parque_cementerial }}</dd></div>
+          {% endif %}
+        </dl>
+      </section>
+    </div>
+
+    <aside class="case-sidebar">
+      <section class="action-panel">
+        <h2>Gestión Alcaldía</h2>
+        {% if solicitud.estado == 'EN_FUNERARIA' or solicitud.estado == 'PENDIENTE_FIRMA' or solicitud.estado == 'FIRMADA' or solicitud.estado == 'FINALIZADA' %}
+          <div class="issued-info">
+            <span>Remitida a funeraria</span>
+            <strong>{{ solicitud.get_estado_display }}</strong>
+            {% if solicitud.numero_acta %}<small>Acta: {{ solicitud.numero_acta }}</small>{% endif %}
+          </div>
+          {% if solicitud.solicitud_dadis %}
+            <a class="button secondary full" href="{% url 'funcionario_detalle' solicitud.solicitud_dadis.pk %}">Ver solicitud DADIS ({{ solicitud.solicitud_dadis.radicado }})</a>
+          {% endif %}
+        {% else %}
+          {% if solicitud.estado == 'RADICADA' %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="revision"><button class="button secondary full" type="submit">Iniciar revisión</button></form>
+          {% endif %}
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="accion" value="aprobar">
+            <button class="button primary full" type="submit" {% if not solicitud.soportes_aprobados %}disabled title="Todos los documentos deben estar aprobados"{% endif %}>Aprobar y remitir a Funeraria</button>
+            {% if not solicitud.soportes_aprobados %}<small class="disabled-help">Disponible cuando todos los documentos estén aprobados.</small>{% endif %}
+          </form>
+          <details class="observation-details" {% if solicitud.estado == 'RECHAZADA' %}open{% endif %}>
+            <summary>Rechazar solicitud</summary>
+            <form method="post" class="step-form">{% csrf_token %}
+              <input type="hidden" name="accion" value="rechazar">
+              <div class="field">{{ rechazo_form.motivo_rechazo }}{{ rechazo_form.motivo_rechazo.errors }}</div>
+              <button class="button danger full" type="submit" style="margin-top:10px;">Confirmar rechazo</button>
+            </form>
+          </details>
+        {% endif %}
+      </section>
+
+      <section class="history-panel">
+        <h2>Trazabilidad</h2>
+        <ol>
+          {% for evento in eventos %}
+          <li><i></i><div><strong>{{ evento.accion }}</strong><p>{{ evento.detalle }}</p><small>{{ evento.actor|default:'Sistema' }} · {{ evento.creado_en|date:'d/m/Y H:i' }}</small></div></li>
+          {% endfor %}
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Ingreso Funeraria · Solemnidad{% endblock %}
+{% block content %}
+<div class="login-page wrap">
+  <div class="login-panel">
+    <div class="login-copy">
+      <span class="step-kicker">SERVICIO DE SOLEMNIDAD</span>
+      <h1>Portal de Funerarias</h1>
+      <p>Acceso exclusivo para funerarias autorizadas en la entrega de implementos (ataúd, féretro y flores).</p>
+      <ul>
+        <li>Revisión de documentación y reemplazo de soportes como ayuda al usuario.</li>
+        <li>Aprobación del servicio y emisión del acta de entrega para firma digital.</li>
+        <li>Carga de evidencia fotográfica o PDF para cierre del servicio.</li>
+      </ul>
+    </div>
+    <div class="login-form-wrap">
+      <h2>Iniciar sesión</h2>
+      <p>Ingresa con tu cuenta de funeraria.</p>
+      <form method="post" class="step-form">{% csrf_token %}
+        {% if form.non_field_errors %}<div class="error-summary">{{ form.non_field_errors }}</div>{% endif %}
+        <input type="hidden" name="next" value="{{ next|default:'/solemnidad/funeraria/' }}">
+        <div class="field"><label for="{{ form.username.id_for_label }}">Usuario</label>{{ form.username }}{{ form.username.errors }}</div>
+        <div class="field"><label for="{{ form.password.id_for_label }}">Contraseña</label>{{ form.password }}{{ form.password.errors }}</div>
+        <button class="button primary full" type="submit">Ingresar al panel de funeraria</button>
+      </form>
+      <div class="demo-credentials">
+        <strong>Credenciales demo (Funeraria)</strong>
+        <span>Usuario: <code>funeraria</code></span>
+        <span>Contraseña: <code>ClaveDemo2026!</code></span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

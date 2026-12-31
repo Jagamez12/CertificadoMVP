@@ -1,0 +1,136 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}{{ solicitud.radicado }} · Funeraria{% endblock %}{% block body_class %}staff-area{% endblock %}
+{% block content %}
+<div class="staff-page wrap">
+  <a class="back-link" href="{% url 'solemnidad:funeraria_dashboard' %}">← Volver al panel de funeraria</a>
+  <div class="case-heading">
+    <div>
+      <span class="step-kicker">FUNERARIA · SOLEMNIDAD {{ solicitud.radicado }}</span>
+      <h1>{{ solicitud.fallecido_nombre }}</h1>
+      <p>Condición: <strong>{{ solicitud.get_condicion_solemnidad_display }}</strong> · Solicitante: {{ solicitud.solicitante_nombre }} ({{ solicitud.celular }})</p>
+    </div>
+    <span class="status large {{ solicitud.estado|estado_clase }}">{{ solicitud.get_estado_display }}</span>
+  </div>
+
+  <div class="case-layout">
+    <div class="case-main">
+      <section class="case-section">
+        <div class="case-section-title"><h2>Documentación del expediente</h2><span>Revisión y apoyo al ciudadano</span></div>
+        <p class="section-intro">Revisa toda la documentación. Si detectas un soporte incorrecto o ilegible, puedes reemplazarlo directamente para ayudar al usuario, o rechazar el servicio si existe una irregularidad.</p>
+        <div class="review-docs">
+          {% for soporte in soportes %}
+          <form method="post" enctype="multipart/form-data" class="review-doc">{% csrf_token %}
+            <input type="hidden" name="accion" value="reemplazar_soporte">
+            <input type="hidden" name="soporte_id" value="{{ soporte.pk }}">
+            <div class="review-doc-head">
+              <div><span class="pdf-label">PDF</span><div><strong>{{ soporte.get_tipo_display }}</strong><a href="{% url 'solemnidad:ver_soporte_funeraria' solicitud.pk soporte.pk %}" target="_blank" rel="noopener">{{ soporte.nombre_original }} ↗</a>{% if soporte.reemplazado_por_funeraria %}<small style="color:var(--teal);display:block;">Reemplazado por funeraria</small>{% endif %}</div></div>
+              <span class="status {{ soporte.estado|estado_clase }}">{{ soporte.get_estado_display }}</span>
+            </div>
+            <div class="review-doc-bottom" style="flex-wrap:wrap;align-items:center;">
+              <input type="file" name="nuevo_archivo" accept="application/pdf,.pdf" class="file-control" style="flex:1;" aria-label="Reemplazar {{ soporte.get_tipo_display }}">
+              <button class="button small secondary" type="submit">Reemplazar PDF (ayuda)</button>
+            </div>
+          </form>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="case-section">
+        <div class="case-section-title"><h2>Datos del solicitante y fallecido</h2></div>
+        <dl class="summary-grid three">
+          <div><dt>Solicitante / Responsable</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div>
+          <div><dt>Documento</dt><dd>{{ solicitud.solicitante_tipo_documento }} {{ solicitud.solicitante_numero_documento }}</dd></div>
+          <div><dt>Teléfono / Correo</dt><dd>{{ solicitud.celular }} · {{ solicitud.correo }}</dd></div>
+          <div><dt>Fallecido</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div>
+          <div><dt>Documento fallecido</dt><dd>{{ solicitud.fallecido_tipo_documento }} {{ solicitud.fallecido_numero_documento }}</dd></div>
+          <div><dt>Fecha fallecimiento</dt><dd>{{ solicitud.fecha_defuncion|date:'d/m/Y' }}</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <aside class="case-sidebar">
+      <section class="action-panel">
+        <h2>Gestión de Funeraria</h2>
+
+        {% if solicitud.estado == 'EN_FUNERARIA' %}
+          <form method="post" class="step-form">{% csrf_token %}
+            <input type="hidden" name="accion" value="emitir_acta">
+            <p style="font-size:.78rem;color:var(--muted);margin-bottom:10px;">Confirma los implementos a entregar (no incluye bóveda ni lote) para emitir el documento de firma digital:</p>
+            <label class="check-row" style="padding:8px 10px;margin-bottom:6px;">{{ implementos_form.incluye_ataud }}<span>{{ implementos_form.incluye_ataud.label }}</span></label>
+            <label class="check-row" style="padding:8px 10px;margin-bottom:6px;">{{ implementos_form.incluye_feretro }}<span>{{ implementos_form.incluye_feretro.label }}</span></label>
+            <label class="check-row" style="padding:8px 10px;margin-bottom:10px;">{{ implementos_form.incluye_flores }}<span>{{ implementos_form.incluye_flores.label }}</span></label>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="{{ implementos_form.detalle_implementos.id_for_label }}">{{ implementos_form.detalle_implementos.label }}</label>
+              {{ implementos_form.detalle_implementos }}
+            </div>
+            <button class="button primary full" type="submit">Aprobar y emitir acta de implementos</button>
+          </form>
+
+          <details class="observation-details">
+            <summary>Rechazar por irregularidad</summary>
+            <form method="post" class="step-form">{% csrf_token %}
+              <input type="hidden" name="accion" value="rechazar">
+              <div class="field">{{ rechazo_form.motivo_rechazo }}{{ rechazo_form.motivo_rechazo.errors }}</div>
+              <button class="button danger full" type="submit" style="margin-top:10px;">Rechazar solicitud</button>
+            </form>
+          </details>
+
+        {% elif solicitud.estado == 'PENDIENTE_FIRMA' %}
+          <div class="notice compact" style="margin-top:0;margin-bottom:12px;">
+            <div>
+              <strong>Esperando firma del solicitante</strong>
+              <p>Acta {{ solicitud.numero_acta }} emitida. El usuario puede firmarla desde Consulta o desde el enlace de firma.</p>
+            </div>
+          </div>
+          <div style="display:grid;gap:8px;">
+            <a class="button secondary full" href="{% url 'solemnidad:descargar_acta_funeraria' solicitud.pk %}">Descargar acta (PDF)</a>
+            <a class="button secondary full" href="{% url 'solemnidad:firmar_acta' solicitud.uuid %}" target="_blank" rel="noopener">Abrir enlace de firma ↗</a>
+          </div>
+
+        {% elif solicitud.estado == 'FIRMADA' %}
+          <div class="issued-info">
+            <span>Acta firmada digitalmente</span>
+            <strong>{{ solicitud.numero_acta }}</strong>
+            <small>Firmado por {{ solicitud.firma_nombre }} ({{ solicitud.firmado_en|date:'d/m/Y H:i' }})</small>
+          </div>
+          <a class="button secondary full" href="{% url 'solemnidad:descargar_acta_funeraria' solicitud.pk %}" style="margin-bottom:14px;">Descargar acta firmada (PDF)</a>
+          <form method="post" enctype="multipart/form-data" class="step-form">{% csrf_token %}
+            <input type="hidden" name="accion" value="subir_evidencia">
+            <div class="field" style="margin-bottom:10px;">
+              <label for="{{ evidencia_form.evidencia_archivo.id_for_label }}">{{ evidencia_form.evidencia_archivo.label }} <span aria-hidden="true">*</span></label>
+              {{ evidencia_form.evidencia_archivo }}{{ evidencia_form.evidencia_archivo.errors }}
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="{{ evidencia_form.evidencia_observacion.id_for_label }}">{{ evidencia_form.evidencia_observacion.label }}</label>
+              {{ evidencia_form.evidencia_observacion }}
+            </div>
+            <button class="button primary full" type="submit">Subir evidencia y finalizar servicio</button>
+          </form>
+
+        {% elif solicitud.estado == 'FINALIZADA' %}
+          <div class="issued-info">
+            <span>Servicio finalizado</span>
+            <strong>{{ solicitud.numero_acta }}</strong>
+            <small>Finalizado el {{ solicitud.finalizada_en|date:'d/m/Y H:i' }}</small>
+          </div>
+          <div style="display:grid;gap:8px;">
+            <a class="button primary full" href="{% url 'solemnidad:descargar_acta_funeraria' solicitud.pk %}">Descargar acta firmada (PDF)</a>
+            {% if solicitud.evidencia_archivo %}
+              <a class="button secondary full" href="{% url 'solemnidad:ver_evidencia_funeraria' solicitud.pk %}" target="_blank" rel="noopener">Ver evidencia cargada ↗</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="history-panel">
+        <h2>Trazabilidad</h2>
+        <ol>
+          {% for evento in eventos %}
+          <li><i></i><div><strong>{{ evento.accion }}</strong><p>{{ evento.detalle }}</p><small>{{ evento.actor|default:'Sistema' }} · {{ evento.creado_en|date:'d/m/Y H:i' }}</small></div></li>
+          {% endfor %}
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

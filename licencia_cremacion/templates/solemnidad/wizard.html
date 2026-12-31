@@ -1,0 +1,156 @@
+{% extends 'base.html' %}{% load tramites_tags %}
+{% block title %}{{ paso_info.titulo }} · Solemnidad{% endblock %}
+{% block content %}
+<div class="procedure-head wrap">
+  <div class="procedure-label">TRÁMITE EN LÍNEA · SERVICIO DE SOLEMNIDAD</div>
+  <h1>Solicitud de Servicio de Solemnidad</h1>
+  <p>Asistencia de la Alcaldía para cristiana sepultura (ataúd, féretro y flores). Los campos marcados con * son obligatorios.</p>
+</div>
+<div class="wizard wrap">
+  <aside class="progress-sidebar" aria-label="Progreso del formulario">
+    <div class="mobile-progress"><span>Paso {{ paso }} de {{ total_pasos }}</span><strong>{{ paso_info.titulo }}</strong><div class="progress-track"><i style="width:{{ progreso }}%"></i></div></div>
+    <ol class="step-list">
+      {% for item in pasos %}
+      <li class="step-item {% if item.numero == paso %}active{% elif item.numero < paso or solicitud and item.numero < solicitud.paso_maximo %}done{% endif %}">
+        {% if solicitud and item.numero <= solicitud.paso_maximo and item.numero != paso %}<a href="{% url 'solemnidad:tramite_paso' item.numero %}">{% else %}<div class="step-static">{% endif %}
+          <span class="step-number">{% if item.numero < paso or solicitud and item.numero < solicitud.paso_maximo and item.numero != paso %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7"/></svg>{% else %}{{ item.numero }}{% endif %}</span>
+          <span><strong>{{ item.titulo }}</strong><small>{{ item.corto }}</small></span>
+        {% if solicitud and item.numero <= solicitud.paso_maximo and item.numero != paso %}</a>{% else %}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="sidebar-help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 11v6 M12 7h.01"/></svg><p>Tu avance se guarda en cada paso. No cierres esta ventana hasta enviar la solicitud.</p></div>
+  </aside>
+
+  <section class="form-card" aria-labelledby="step-title">
+    <div class="form-card-head"><span class="step-kicker">PASO {{ paso }} DE {{ total_pasos }}</span><h2 id="step-title">{{ paso_info.titulo }}</h2></div>
+
+    {% if paso == 1 %}
+      <p class="lead">El Servicio de Solemnidad facilita los elementos esenciales para realizar cristiana sepultura a ciudadanos en condición de vulnerabilidad (pobreza extrema, habitante de calle, estado de abandono o extranjero residente).</p>
+      <div class="facts-grid">
+        <div class="fact"><span class="fact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6.5c0-2-2.2-3-5-3s-5 1-5 3 1.8 2.7 5 3.5 5 1.5 5 4-2.2 4-5 4-5-1.2-5-3.5"/></svg></span><div><small>Elementos incluidos</small><strong>Ataúd, féretro y flores</strong><p>Entrega coordinada con funeraria autorizada.</p></div></div>
+        <div class="fact"><span class="fact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>Importante</small><strong>No incluye bóveda ni lote</strong><p>Si lo requieres, podrás solicitar también la licencia de inhumación.</p></div></div>
+      </div>
+      <div class="notice"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><div><strong>Documentos requeridos según la condición</strong><p>Ten a la mano el acta de defunción, documentos de identidad y los soportes correspondientes a la condición (SISBÉN/ADRES, recibo de servicios públicos, certificado de indigencia o vecindad) en formato PDF.</p></div></div>
+      <form method="post" class="step-form">{% csrf_token %}<div class="form-actions end"><button class="button primary" type="submit">Comenzar solicitud <span aria-hidden="true">→</span></button></div></form>
+
+    {% else %}
+      <form method="post" enctype="multipart/form-data" class="step-form" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="error-summary" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+        {% if paso == 2 %}
+          <p class="section-intro">Ingresa los datos del solicitante o responsable del trámite.</p>
+          <div class="fields-grid">
+            {% for field in form %}<div class="field {% if field.name == 'solicitante_nombre' %}full{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }} <span aria-hidden="true">*</span></label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
+          </div>
+
+        {% elif paso == 3 %}
+          <p class="section-intro">Selecciona el medio al que enviaremos tu código de validación de 6 dígitos.</p>
+          <div class="choice-list">
+            {{ form.metodo_validacion.errors }}
+            {% for radio in form.metodo_validacion %}
+            <label class="choice-card">
+              {{ radio.tag }}
+              <span class="choice-symbol">
+                {% if radio.data.value == 'CORREO' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+                {% elif radio.data.value == 'WHATSAPP' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z"/><path d="M9 9.5c1 3 2.5 4.5 5.5 5.5"/></svg>
+                {% endif %}
+              </span>
+              <span>
+                <strong>{{ radio.choice_label }}</strong>
+                <small>{% if radio.data.value == 'CORREO' %}{{ solicitud.correo }}{% elif radio.data.value == 'WHATSAPP' %}{{ solicitud.celular }}{% endif %}</small>
+              </span>
+              <span class="radio-dot"></span>
+            </label>
+            {% endfor %}
+          </div>
+          <div class="demo-note">Para este MVP no se realiza un envío real. El código de demostración es <strong>112233</strong>.</div>
+
+        {% elif paso == 4 %}
+          <p class="section-intro">Ingresa el código que enviamos por {% if solicitud.metodo_validacion == 'CORREO' %}correo electrónico a <strong>{{ solicitud.correo }}</strong>{% else %}WhatsApp al <strong>{{ solicitud.celular }}</strong>{% endif %}.</p>
+          <div class="verification-box"><div class="field">{{ form.codigo.errors }}<label for="{{ form.codigo.id_for_label }}">{{ form.codigo.label }}</label>{{ form.codigo }}<small>{{ form.codigo.help_text }}</small></div><div class="demo-note">Código para pruebas: <strong>112233</strong></div></div>
+
+        {% elif paso == 5 %}
+          <p class="section-intro">Selecciona la condición del beneficiario e ingresa los datos del fallecido.</p>
+          <div class="fields-grid">
+            <div class="field full">
+              <label for="{{ form.condicion_solemnidad.id_for_label }}">{{ form.condicion_solemnidad.label }} <span aria-hidden="true">*</span></label>
+              {{ form.condicion_solemnidad }}{{ form.condicion_solemnidad.errors }}
+            </div>
+            <div class="field full">
+              <label for="{{ form.fallecido_nombre.id_for_label }}">{{ form.fallecido_nombre.label }} <span aria-hidden="true">*</span></label>
+              {{ form.fallecido_nombre }}{{ form.fallecido_nombre.errors }}
+            </div>
+            <div class="field">
+              <label for="{{ form.fallecido_tipo_documento.id_for_label }}">{{ form.fallecido_tipo_documento.label }} <span aria-hidden="true">*</span></label>
+              {{ form.fallecido_tipo_documento }}{{ form.fallecido_tipo_documento.errors }}
+            </div>
+            <div class="field">
+              <label for="{{ form.fallecido_numero_documento.id_for_label }}">{{ form.fallecido_numero_documento.label }} <span aria-hidden="true">*</span></label>
+              {{ form.fallecido_numero_documento }}{{ form.fallecido_numero_documento.errors }}
+            </div>
+            <div class="field">
+              <label for="{{ form.parentesco.id_for_label }}">{{ form.parentesco.label }} <span aria-hidden="true">*</span></label>
+              {{ form.parentesco }}{{ form.parentesco.errors }}
+            </div>
+            <div class="field">
+              <label for="{{ form.fecha_defuncion.id_for_label }}">{{ form.fecha_defuncion.label }} <span aria-hidden="true">*</span></label>
+              {{ form.fecha_defuncion }}{{ form.fecha_defuncion.errors }}
+            </div>
+            <div class="field full">
+              <label for="{{ form.acta_defuncion.id_for_label }}">{{ form.acta_defuncion.label }}</label>
+              {{ form.acta_defuncion }}{{ form.acta_defuncion.errors }}
+            </div>
+          </div>
+
+          <div style="margin-top:20px;">
+            <label class="check-row" for="{{ form.solicita_inhumacion.id_for_label }}">
+              {{ form.solicita_inhumacion }}
+              <span><strong>{{ form.solicita_inhumacion.label }}</strong><br><small style="color:var(--muted);">Si marcas esta casilla, agregaremos las preguntas y soportes requeridos para gestionar también tu licencia de inhumación ante el DADIS.</small></span>
+            </label>
+          </div>
+
+          <div id="inhumacion-extra-panel" class="license-extra-panel" style="display:none;">
+            <h3>Datos adicionales para Licencia de Inhumación</h3>
+            <div class="fields-grid">
+              <div class="field"><label for="{{ form.fallecido_sexo.id_for_label }}">{{ form.fallecido_sexo.label }} <span aria-hidden="true">*</span></label>{{ form.fallecido_sexo }}{{ form.fallecido_sexo.errors }}</div>
+              <div class="field"><label for="{{ form.fecha_nacimiento.id_for_label }}">{{ form.fecha_nacimiento.label }} <span aria-hidden="true">*</span></label>{{ form.fecha_nacimiento }}{{ form.fecha_nacimiento.errors }}</div>
+              <div class="field"><label for="{{ form.tipo_fallecimiento.id_for_label }}">{{ form.tipo_fallecimiento.label }} <span aria-hidden="true">*</span></label>{{ form.tipo_fallecimiento }}{{ form.tipo_fallecimiento.errors }}</div>
+              <div class="field"><label for="{{ form.es_trasladado_fuera.id_for_label }}">{{ form.es_trasladado_fuera.label }}</label>{{ form.es_trasladado_fuera }}{{ form.es_trasladado_fuera.errors }}</div>
+              <div class="field full"><label for="{{ form.parque_cementerial.id_for_label }}">{{ form.parque_cementerial.label }} <span aria-hidden="true">*</span></label>{{ form.parque_cementerial }}{{ form.parque_cementerial.errors }}</div>
+            </div>
+          </div>
+
+          <script>
+            document.addEventListener('DOMContentLoaded', () => {
+              const chk = document.getElementById('{{ form.solicita_inhumacion.id_for_label }}');
+              const panel = document.getElementById('inhumacion-extra-panel');
+              if (chk && panel) {
+                const sync = () => { panel.style.display = chk.checked ? 'block' : 'none'; };
+                chk.addEventListener('change', sync);
+                sync();
+              }
+            });
+          </script>
+
+        {% elif paso == 6 %}
+          <p class="section-intro">Carga los soportes en formato PDF requeridos para <strong>{{ solicitud.get_condicion_solemnidad_display }}</strong>{% if solicitud.solicita_inhumacion %} + Licencia de Inhumación{% endif %}. Máximo 10 MB por archivo.</p>
+          <div class="upload-list">
+          {% for field in form %}{% with actual=soportes|get_item:field.name %}<div class="upload-row {% if actual %}has-file{% endif %}"><div class="upload-copy"><span class="pdf-label">PDF</span><div><label for="{{ field.id_for_label }}">{{ field.label }} <span aria-hidden="true">*</span></label>{% if actual %}<small class="uploaded-name">{{ actual.nombre_original }} · Cargado</small>{% else %}<small>Documento obligatorio</small>{% endif %}</div></div><div class="upload-input">{{ field }}{{ field.errors }}</div></div>{% endwith %}{% endfor %}
+          </div>
+
+        {% elif paso == 7 %}
+          <p class="section-intro">Verifica que los datos sean correctos antes de enviar tu solicitud de solemnidad.</p>
+          <div class="summary-section"><div class="summary-title"><h3>Solicitante / Responsable</h3><a href="{% url 'solemnidad:tramite_paso' 2 %}">Editar</a></div><dl class="summary-grid"><div><dt>Nombre</dt><dd>{{ solicitud.solicitante_nombre }}</dd></div><div><dt>Documento</dt><dd>{{ solicitud.solicitante_tipo_documento }} {{ solicitud.solicitante_numero_documento }}</dd></div><div><dt>Contacto</dt><dd>{{ solicitud.celular }}<br>{{ solicitud.correo }}</dd></div><div><dt>Identidad</dt><dd><span class="status success">Verificada</span></dd></div></dl></div>
+          <div class="summary-section"><div class="summary-title"><h3>Fallecido y Condición</h3><a href="{% url 'solemnidad:tramite_paso' 5 %}">Editar</a></div><dl class="summary-grid"><div><dt>Condición</dt><dd>{{ solicitud.get_condicion_solemnidad_display }}</dd></div><div><dt>Nombre del fallecido</dt><dd>{{ solicitud.fallecido_nombre }}</dd></div><div><dt>Documento</dt><dd>{{ solicitud.fallecido_tipo_documento }} {{ solicitud.fallecido_numero_documento }}</dd></div><div><dt>Parentesco / Relación</dt><dd>{{ solicitud.parentesco }}</dd></div><div><dt>Fecha de fallecimiento</dt><dd>{{ solicitud.fecha_defuncion|date:'d/m/Y' }}</dd></div><div><dt>¿Solicita licencia de inhumación?</dt><dd>{% if solicitud.solicita_inhumacion %}Sí ({{ solicitud.parque_cementerial }}){% else %}No{% endif %}</dd></div></dl></div>
+          <div class="summary-section"><div class="summary-title"><h3>Soportes cargados</h3><a href="{% url 'solemnidad:tramite_paso' 6 %}">Editar</a></div><ul class="document-checklist">{% for soporte in solicitud.soportes.all %}<li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7"/></svg><span>{{ soporte.get_tipo_display }}</span><small>PDF</small></li>{% endfor %}</ul></div>
+          <div class="declarations">{{ form.acepta_tratamiento.errors }}<label class="check-row">{{ form.acepta_tratamiento }}<span>{{ form.acepta_tratamiento.label }}</span></label>{{ form.declara_veracidad.errors }}<label class="check-row">{{ form.declara_veracidad }}<span>{{ form.declara_veracidad.label }}</span></label></div>
+        {% endif %}
+        <div class="form-actions"><a class="button secondary" href="{% if paso == 2 %}{% url 'solemnidad:tramite' %}{% else %}{% url 'solemnidad:tramite_paso' paso|add:'-1' %}{% endif %}"><span aria-hidden="true">←</span> Anterior</a><div class="action-group">{% if paso == 6 %}<button class="button secondary" type="submit" name="guardar" value="1">Guardar soportes</button>{% endif %}<button class="button primary" type="submit">{% if paso == 7 %}Enviar solicitud{% else %}Siguiente{% endif %} <span aria-hidden="true">→</span></button></div></div>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
